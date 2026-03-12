@@ -1,0 +1,41 @@
+gcn,Penn94,82.379 ± 0.472,82.219 ± 0.337
+gcn,Penn94,77.075 ± 4.674,76.837 ± 4.843
+gcn,Penn94,67.624 ± 5.302,67.736 ± 5.586
+gcn,Penn94,73.272 ± 0.417,72.857 ± 0.571
+gcn,Penn94,82.366 ± nan,82.092 ± nan
+gcn,Penn94,80.800 ± nan,80.742 ± nan
+gcn,Penn94,70.154,69.408
+gcn,Penn94,80.944,80.989
+gcn,Penn94,68.453,68.367
+gcn,Penn94,82.294,81.710
+gcn,Penn94,82.078,82.081
+gcn,Penn94,82.140,81.855
+sparse_transformer_congt,Penn94,75.358,75.415
+sparse_transformer_congt,Penn94,74.729,74.436
+sparse_transformer_congt,Penn94,76.523,75.837
+sparse_transformer_congt,Penn94,74.441,74.786
+sparse_transformer_congt,Penn94,74.936,74.518
+gcn,Penn94,81.593,81.741
+sparse_transformer_congt,Penn94,76.348,76.157
+sparse_transformer_congt,Penn94,77.739,77.424
+sparse_transformer_congt,Penn94,70.978,70.067
+sparse_transformer_congt,Penn94,76.110,75.394
+sparse_transformer_congt,Penn94,77.048,76.249
+khopgt,Penn94,51.943,52.798
+khopgt,Penn94,73.864,74.508
+khopgt,Penn94,74.328,74.415
+khopgt,Penn94,73.781,74.405
+khopgt,Penn94,73.977,74.590
+khopgt,Penn94,74.070,74.189
+khopgt,Penn94,74.204,74.529
+khopgt,Penn94,73.936,74.240
+khopgt,Penn94,74.060,74.178
+khopgt,Penn94,74.204,74.343
+khopgt,Penn94,73.823,74.168
+khopgt,Penn94,74.060,74.446
+khopgt,Penn94,73.761,74.395
+khopgt,Penn94,76.059,75.878
+khopgt,Penn94,78.429,78.290
+khopgt,Penn94,78.275,78.156
+khopgt,Penn94,76.719,77.280
+khopgt,Penn94,77.935,78.176

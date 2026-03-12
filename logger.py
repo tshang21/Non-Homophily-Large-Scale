@@ -35,15 +35,15 @@ class Logger(object):
 
             best_result = torch.tensor(best_results)
 
-            print(f'All runs:')
-            r = best_result[:, 0]
-            print(f'Highest Train: {r.mean():.2f} ± {r.std():.2f}')
-            r = best_result[:, 1]
-            print(f'Highest Valid: {r.mean():.2f} ± {r.std():.2f}')
-            r = best_result[:, 2]
-            print(f'  Final Train: {r.mean():.2f} ± {r.std():.2f}')
-            r = best_result[:, 3]
-            print(f'   Final Test: {r.mean():.2f} ± {r.std():.2f}')
+            #print(f'All runs:')
+            #r = best_result[:, 0]
+            #print(f'Highest Train: {r.mean():.2f} ± {r.std():.2f}')
+            #r = best_result[:, 1]
+            #print(f'Highest Valid: {r.mean():.2f} ± {r.std():.2f}')
+            #r = best_result[:, 2]
+            #print(f'  Final Train: {r.mean():.2f} ± {r.std():.2f}')
+            #r = best_result[:, 3]
+            #print(f'   Final Test: {r.mean():.2f} ± {r.std():.2f}')
 
             return best_result[:, 1], best_result[:, 3]
 

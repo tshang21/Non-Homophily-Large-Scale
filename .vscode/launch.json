@@ -1,0 +1,55 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "GCN Penn94",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "/home/shared/manifold-transformers/bin/python",
+      "program": "${workspaceFolder}/main.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "args": [
+        "--dataset",
+        "fb100",
+        "--sub_dataset",
+        "Penn94",
+        "--method",
+        "gcn",
+        "--num_layers",
+        "2",
+        "--hidden_channels",
+        "8",
+        "--lr",
+        "0.01",
+        "--display_step",
+        "1",
+        "--runs",
+        "1"
+      ]
+    },
+    {
+      "name": "KHopGT Penn94",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "/home/shared/manifold-transformers/bin/python",
+      "program": "${workspaceFolder}/main.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "args": [
+        "--dataset", "fb100",
+        "--sub_dataset", "Penn94",
+        "--method", "khopgt",
+        "--num_layers", "2",
+        "--hidden_channels", "8",
+        "--lr", "0.001",
+        "--gat_heads", "4",
+        "--hops", "1",
+        "--dropout", "0",
+        "--epochs", "500",
+        "--display_step", "50",
+        "--runs", "1"
+      ]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-from models import LINK, GCN, MLP, SGC, GAT, SGCMem, MultiLP, MixHop, GCNJK, GATJK, H2GCN, APPNP_Net, LINK_Concat, LINKX, GPRGNN, GCNII
+from models import LINK, GCN, MLP, SGC, GAT, SGCMem, MultiLP, MixHop, GCNJK, GATJK, H2GCN, APPNP_Net, LINK_Concat, LINKX, GPRGNN, GCNII, KHopGT
 from data_utils import normalize
 
 def parse_method(args, dataset, n, c, d, device):
@@ -64,6 +64,16 @@ def parse_method(args, dataset, n, c, d, device):
         inner_activation=args.inner_activation, inner_dropout=args.inner_dropout, dropout=args.dropout, init_layers_A=args.link_init_layers_A, init_layers_X=args.link_init_layers_X).to(device)
     elif args.method == 'gcn2':
         model = GCNII(d, args.hidden_channels, c, args.num_layers, args.gcn2_alpha, args.theta, dropout=args.dropout).to(device)
+    elif args.method in ('khopgt', 'sparse_transformer_congt'):
+        model = KHopGT(
+            in_channels=d,
+            hidden_channels=args.hidden_channels,
+            out_channels=c,
+            num_layers=args.num_layers,
+            num_heads=args.gat_heads,
+            num_hops=args.hops,
+            dropout=args.dropout,
+        ).to(device)
     else:
         raise ValueError('Invalid method')
     return model

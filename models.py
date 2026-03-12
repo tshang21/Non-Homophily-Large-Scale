@@ -2,11 +2,14 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from torch_sparse import SparseTensor, matmul
-from torch_geometric.nn import GCNConv, SGConv, GATConv, JumpingKnowledge, APPNP, GCN2Conv, MessagePassing
+from torch_geometric.nn import GCNConv, SGConv, GATConv, JumpingKnowledge, APPNP, GCN2Conv, MessagePassing, TAGConv, TransformerConv
+from torch_geometric.data import Data
 from torch_geometric.nn.conv.gcn_conv import gcn_norm
+from torch_geometric.utils import to_undirected
 import numpy as np
 import scipy.sparse
 from tqdm import tqdm
+from sparse_gt import KHopGTModel
 
 class LINKX(nn.Module):	
     """ our LINKX method with skip connections 
@@ -207,31 +210,37 @@ class SGCMem(nn.Module):
         
         return x
 
-
 class GCN(nn.Module):
+    """TAGConv-based GCN with the repo's original public API."""
+
     def __init__(self, in_channels, hidden_channels, out_channels, num_layers=2,
                  dropout=0.5, save_mem=False, use_bn=True):
         super(GCN, self).__init__()
+        if num_layers < 2:
+            raise ValueError('GCN requires at least 2 layers.')
 
-        cached = False
-        add_self_loops = True
+        # Keep the existing constructor stable for the rest of the repo while
+        # fixing the new TAGConv-specific settings requested by the user.
+        self.k = 1
+        self.skip_connection = False
+        self.dropout = dropout
+        self.activation = F.relu
+        self.use_bn = use_bn
+        self.save_mem = save_mem
+
         self.convs = nn.ModuleList()
-        self.convs.append(
-            GCNConv(in_channels, hidden_channels, cached=cached, normalize=not save_mem, add_self_loops=add_self_loops))
+        #self.convs.append(TAGConv(in_channels, hidden_channels, K=self.k))
+        self.convs.append(GCNConv(in_channels, hidden_channels, cached=False, normalize=True, add_self_loops=True))
 
         self.bns = nn.ModuleList()
         self.bns.append(nn.BatchNorm1d(hidden_channels))
         for _ in range(num_layers - 2):
-            self.convs.append(
-                GCNConv(hidden_channels, hidden_channels, cached=cached, normalize=not save_mem, add_self_loops=add_self_loops))
+            #self.convs.append(TAGConv(hidden_channels, hidden_channels, K=self.k))
+            self.convs.append(GCNConv(hidden_channels, hidden_channels, cached=False, normalize=True, add_self_loops=True))
             self.bns.append(nn.BatchNorm1d(hidden_channels))
 
-        self.convs.append(
-            GCNConv(hidden_channels, out_channels, cached=cached, normalize=not save_mem, add_self_loops=add_self_loops))
-
-        self.dropout = dropout
-        self.activation = F.relu
-        self.use_bn = use_bn
+        #self.convs.append(TAGConv(hidden_channels, out_channels, K=self.k))
+        self.convs.append(GCNConv(hidden_channels, out_channels, cached=False, normalize=True, add_self_loops=True))
 
     def reset_parameters(self):
         for conv in self.convs:
@@ -239,17 +248,67 @@ class GCN(nn.Module):
         for bn in self.bns:
             bn.reset_parameters()
 
-
     def forward(self, data):
         x = data.graph['node_feat']
+        edge_index = data.graph['edge_index']
+        x_prev = x
+
         for i, conv in enumerate(self.convs[:-1]):
-            x = conv(x, data.graph['edge_index'])
+            x = conv(x_prev, edge_index)
             if self.use_bn:
                 x = self.bns[i](x)
             x = self.activation(x)
             x = F.dropout(x, p=self.dropout, training=self.training)
-        x = self.convs[-1](x, data.graph['edge_index'])
+            if self.skip_connection and i > 0:
+                x = x + x_prev
+            x_prev = x
+
+        x = self.convs[-1](x_prev, edge_index)
         return x
+
+
+# class GCN(nn.Module):
+#     def __init__(self, in_channels, hidden_channels, out_channels, num_layers=2,
+#                  dropout=0.5, save_mem=False, use_bn=True):
+#         super(GCN, self).__init__()
+
+#         cached = False
+#         add_self_loops = True
+#         self.convs = nn.ModuleList()
+#         self.convs.append(
+#             GCNConv(in_channels, hidden_channels, cached=cached, normalize=not save_mem, add_self_loops=add_self_loops))
+
+#         self.bns = nn.ModuleList()
+#         self.bns.append(nn.BatchNorm1d(hidden_channels))
+#         for _ in range(num_layers - 2):
+#             self.convs.append(
+#                 GCNConv(hidden_channels, hidden_channels, cached=cached, normalize=not save_mem, add_self_loops=add_self_loops))
+#             self.bns.append(nn.BatchNorm1d(hidden_channels))
+
+#         self.convs.append(
+#             GCNConv(hidden_channels, out_channels, cached=cached, normalize=not save_mem, add_self_loops=add_self_loops))
+
+#         self.dropout = dropout
+#         self.activation = F.relu
+#         self.use_bn = use_bn
+
+#     def reset_parameters(self):
+#         for conv in self.convs:
+#             conv.reset_parameters()
+#         for bn in self.bns:
+#             bn.reset_parameters()
+
+
+#     def forward(self, data):
+#         x = data.graph['node_feat']
+#         for i, conv in enumerate(self.convs[:-1]):
+#             x = conv(x, data.graph['edge_index'])
+#             if self.use_bn:
+#                 x = self.bns[i](x)
+#             x = self.activation(x)
+#             x = F.dropout(x, p=self.dropout, training=self.training)
+#         x = self.convs[-1](x, data.graph['edge_index'])
+#         return x
 
 
 class GAT(nn.Module):
@@ -879,4 +938,45 @@ class GCNII(nn.Module):
 
         x = F.dropout(x, self.dropout, training=self.training)
         x = self.lins[1](x)
+        return x
+
+
+class KHopGT(nn.Module):
+    """Repo-compatible wrapper around `sparse_gt.KHopGTModel`."""
+
+    def __init__(self, in_channels, hidden_channels, out_channels, num_layers,
+                 num_heads, num_hops, dropout=0.5, attn_dropout=0.0,
+                 attn_algorithm='sparse', random_graph='Random-d2',
+                 random_graph_degree=5):
+        super(KHopGT, self).__init__()
+        self.input_proj = nn.Linear(in_channels, hidden_channels)
+        self.encoder = KHopGTModel(
+            d_model=hidden_channels,
+            num_heads=num_heads,
+            num_hops=num_hops,
+            num_layers=num_layers,
+            dropout=dropout,
+            attn_dropout=attn_dropout,
+            attn_algorithm=attn_algorithm,
+            random_graph=random_graph,
+            random_graph_degree=random_graph_degree,
+        )
+        self.output_proj = nn.Linear(hidden_channels, out_channels)
+
+    def reset_parameters(self):
+        self.input_proj.reset_parameters()
+        self.output_proj.reset_parameters()
+        for attn_layer in self.encoder.attention_layers:
+            for module in attn_layer.modules():
+                if module is attn_layer:
+                    continue
+                if hasattr(module, 'reset_parameters'):
+                    module.reset_parameters()
+
+    def forward(self, data):
+        x = self.input_proj(data.graph['node_feat'])
+        edge_index = data.graph['edge_index']
+        pyg_data = Data(x=x, edge_index=edge_index)
+        x = self.encoder(pyg_data)
+        x = self.output_proj(x)
         return x
